@@ -2,49 +2,42 @@ name: Publish new theme version
 
 on:
   push:
-    # Sequence of patterns matched against refs/tags
+    # Any tag, e.g. 1.1.0 (Obsidian wants the bare version, no "v")
     tags:
-      - "*" # Push events to matching any tag format, i.e. 1.0, 20.15.10
+      - "*"
+  # Run by hand to publish the release of a tag that already exists
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release (e.g. 1.1.0)"
+        required: true
+
+permissions:
+  contents: write
 
 jobs:
-  build:
+  release:
     runs-on: ubuntu-latest
-
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - uses: actions/checkout@v3
-      - name: Bundle
-        id: bundle
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Check manifest version matches tag
         run: |
-          ls
-          echo "::set-output name=tag_name::$(git tag --sort version:refname | tail -n 1)"
-      - name: Create Release
-        id: create_release
-        uses: actions/create-release@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ github.ref }}
-        with:
-          tag_name: ${{ github.ref }}
-          release_name: ${{ github.ref }}
-          draft: false
-          prerelease: false
-      - name: Upload manifest.json
-        id: upload-manifest
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }}
-          asset_path: ./manifest.json
-          asset_name: manifest.json
-          asset_content_type: application/json
-      - name: Upload theme.css
-        id: upload-css
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }}
-          asset_path: ./theme.css
-          asset_name: theme.css
-          asset_content_type: text/css
+          version=$(jq -r .version manifest.json)
+          if [ "$version" != "$TAG" ]; then
+            echo "::error::manifest.json version ($version) does not match tag ($TAG)"
+            exit 1
+          fi
+
+      - name: Create release with manifest.json and theme.css
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" manifest.json theme.css --clobber
+          else
+            gh release create "$TAG" manifest.json theme.css --title "$TAG" --verify-tag --generate-notes
+          fi
