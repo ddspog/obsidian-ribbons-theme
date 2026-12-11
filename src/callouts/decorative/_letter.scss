@@ -10,6 +10,14 @@
 	border-image-source: assets.$img-letter;
 	border-image-repeat: repeat;
 	border-image-slice: 20 10 20 10 fill;
+	/* Set here, not left to --callout-color: Obsidian 1.13 reads that
+	   variable as a whole colour, older versions as an RGB triplet. */
+	background-color: rgba(0, 0, 0, 0.1);
+
+	.callout-title,
+	.callout-icon {
+		color: black;
+	}
 
 	/* Content */
 	.callout-content {

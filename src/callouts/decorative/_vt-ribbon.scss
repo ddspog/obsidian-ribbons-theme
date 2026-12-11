@@ -3,6 +3,13 @@
 .callout[data-callout="combat"] {
 	background-color: #ebd6c1;
 	--callout-icon: lucide-sword;
+
+	/* Set here, not left to --callout-color: Obsidian 1.13 reads that
+	   variable as a whole colour, older versions as an RGB triplet. */
+	.callout-title,
+	.callout-icon {
+		color: black;
+	}
 }
 
 .callout[data-callout="rules"],
@@ -43,6 +50,19 @@
 
 		:is(ol, li)::marker {
 			color: black;
+		}
+	}
+}
+
+.callout[data-callout="rules"] {
+	/* Its ground follows the theme (dark in dark mode), so its text does too */
+	.callout-title,
+	.callout-icon,
+	.callout-content {
+		color: var(--text-normal);
+
+		:is(ol, li)::marker {
+			color: var(--text-normal);
 		}
 	}
 }
